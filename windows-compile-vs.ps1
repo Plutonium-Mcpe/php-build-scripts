@@ -18,26 +18,26 @@ $LIBZSTD_VER="1.5.6"
 $LIBGRPC_VER="1.56.2"
 $LIBSNAPPY_VER="1.2.1"
 
-$PHP_PMMPTHREAD_VER="6.1.0"
-$PHP_YAML_VER="2.2.4"
+$PHP_PMMPTHREAD_VER="6.3.0"
+$PHP_YAML_VER="2.3.0"
 $PHP_CHUNKUTILS2_VER="0.4.2"
 $LIBDATACHANNEL_VER="47f2fa11b9ea9d59da3c860bfac4b16574ee2ec9" #fork opencollab-incubator, celui qu'epingle ext-datachannel
 $PHP_DATACHANNEL_VER="fc250d95d6320510c2e6a8a16b88d4fc1ec6fce4" #Plutonium-Mcpe/ext-datachannel, branche config.w32
 $PHP_NETQUEUE_VER="0.1.0"
 $PHP_IGBINARY_VER="3.2.16"
-$PHP_LEVELDB_VER="317fdcd8415e1566fc2835ce2bdb8e19b890f9f3" #release not tagged
-$PHP_CRYPTO_VER="abbe7cbf869f96e69f2ce897271a61d32f43c7c0" #release not tagged
+$PHP_LEVELDB_VER="88071eb1b1eae96af043229104b9d813f7cbe40c" #release not tagged
+$PHP_CRYPTO_VER="999b3c7edbc7f8ca4fdeb0bb4bbae488ad0daf07" #release not tagged
 $PHP_SNAPPY_VER="ab8b2b7375641f47deb21d8e8ba1a00ea5364cf6"
 $PHP_RECURSIONGUARD_VER="0.1.0"
 $PHP_MORTON_VER="0.1.2"
 $PHP_LIBDEFLATE_VER="0.2.1"
 $PHP_XXHASH_VER="0.2.0"
-$PHP_XDEBUG_VER="3.3.2"
-$PHP_ARRAYDEBUG_VER="0.2.0"
-$PHP_ENCODING_VER="0.4.0"
+$PHP_XDEBUG_VER="3.5.0"
+$PHP_ARRAYDEBUG_VER="0.2.1"
+$PHP_ENCODING_VER="1.0.0"
 $PHP_VANILLAGENERATOR_VER="2.1.7"
 $PHP_LIBKAFKA_VER="6.0.3"
-$PHP_ZSTD_VER="0.13.0"
+$PHP_ZSTD_VER="0.14.0"
 $PHP_GRPC_VER="1.57.3"
 
 function pm-echo {
@@ -663,6 +663,24 @@ $DEPS_DIR="$SOURCES_PATH\deps"
 #a bit annoying because this part of the build is slow and makes it take longer to find problems
 download-php-deps
 download-php
+
+$curl_config_w32 = "$SOURCES_PATH\php-src\ext\curl\config.w32"
+if (Test-Path $curl_config_w32) {
+    $brotli_marker = 'brotlidec'
+    $curl_content = [System.IO.File]::ReadAllText($curl_config_w32)
+    if (-not $curl_content.Contains($brotli_marker)) {
+        $brotli_original = 'ADD_FLAG("CFLAGS_CURL", "/D CURL_STATICLIB");'
+        $brotli_replacement = @'
+ADD_FLAG("CFLAGS_CURL", "/D CURL_STATICLIB");
+			if (CHECK_LIB("brotlidec_a.lib;brotlidec.lib", "curl", PHP_CURL) &&
+				CHECK_LIB("brotlicommon_a.lib;brotlicommon.lib", "curl", PHP_CURL)) {
+				AC_DEFINE('HAVE_CURL_BROTLI', 1, 'Define to 1 if libcurl was built with brotli support.');
+			}
+'@
+        [System.IO.File]::WriteAllText($curl_config_w32, $curl_content.Replace($brotli_original, $brotli_replacement))
+        pm-echo "Patched ext/curl/config.w32 to link brotli libs"
+    }
+}
 
 $LIB_BUILD_DIR="$SOURCES_PATH\deps_build"
 
