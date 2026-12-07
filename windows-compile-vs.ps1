@@ -22,7 +22,7 @@ $PHP_PMMPTHREAD_VER="6.1.0"
 $PHP_YAML_VER="2.2.4"
 $PHP_CHUNKUTILS2_VER="0.4.2"
 $LIBDATACHANNEL_VER="47f2fa11b9ea9d59da3c860bfac4b16574ee2ec9" #fork opencollab-incubator, celui qu'epingle ext-datachannel
-$PHP_DATACHANNEL_VER="db492c9136dbf826634cc6866b826c1c225c1dc2" #Plutonium-Mcpe/ext-datachannel, branche config.w32
+$PHP_DATACHANNEL_VER="fc250d95d6320510c2e6a8a16b88d4fc1ec6fce4" #Plutonium-Mcpe/ext-datachannel, branche config.w32
 $PHP_NETQUEUE_VER="0.1.0"
 $PHP_IGBINARY_VER="3.2.16"
 $PHP_LEVELDB_VER="317fdcd8415e1566fc2835ce2bdb8e19b890f9f3" #release not tagged
@@ -523,16 +523,22 @@ function build-libdatachannel {
     sdk-command "cmake -G `"$CMAKE_TARGET`" -A `"$ARCH`" $CMAKE_TOOLSET_FLAG^`
         -DCMAKE_PREFIX_PATH=`"$DEPS_DIR`"^`
         -DCMAKE_INSTALL_PREFIX=`"$DEPS_DIR`"^`
+        -DCMAKE_INSTALL_LIBDIR=lib^`
+        -DCMAKE_BUILD_TYPE=Release^`
         -DOPENSSL_ROOT_DIR=`"$DEPS_DIR`"^`
+        -DBUILD_SHARED_LIBS=OFF^`
         -DNO_EXAMPLES=ON^`
         -DNO_TESTS=ON^`
         -DNO_MEDIA=ON^`
+        -DNO_WEBSOCKET=ON^`
+        -DUSE_NICE=OFF^`
+        -DUSE_NETTLE=OFF^`
         `"$pwd`" || exit 1"
     write-compile
     sdk-command "msbuild ALL_BUILD.vcxproj /p:Configuration=$MSBUILD_CONFIGURATION /m || exit 1"
     write-install
     sdk-command "msbuild INSTALL.vcxproj /p:Configuration=$MSBUILD_CONFIGURATION /m || exit 1"
-    Copy-Item "$MSBUILD_CONFIGURATION\datachannel.pdb" "$DEPS_DIR\bin" >> $log_file 2>&1
+    (& cmd.exe /c "dir `"$DEPS_DIR\lib`"") >> $log_file 2>&1
     write-done
     Pop-Location
 }
