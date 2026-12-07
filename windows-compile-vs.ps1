@@ -704,7 +704,7 @@ sdk-command "configure^`
     --enable-calendar^`
     --enable-chunkutils2=shared^`
     --enable-datachannel=shared^`
-    --with-libdatachannel="$DEPS_DIR"^`
+    --with-libdatachannel=$DEPS_DIR^`
     --enable-netqueue=shared^`
     --enable-com-dotnet^`
     --enable-ctype^`
