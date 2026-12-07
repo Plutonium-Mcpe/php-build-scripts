@@ -664,7 +664,7 @@ $DEPS_DIR="$SOURCES_PATH\deps"
 download-php-deps
 download-php
 
-$curl_config_w32 = "$SOURCES_PATH\ext\curl\config.w32"
+$curl_config_w32 = "$SOURCES_PATH\php-src\ext\curl\config.w32"
 if (Test-Path $curl_config_w32) {
     $brotli_marker = 'brotlidec'
     $curl_content = [System.IO.File]::ReadAllText($curl_config_w32)
