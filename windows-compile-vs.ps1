@@ -20,7 +20,10 @@ $LIBSNAPPY_VER="1.2.1"
 
 $PHP_PMMPTHREAD_VER="6.1.0"
 $PHP_YAML_VER="2.2.4"
-$PHP_CHUNKUTILS2_VER="0.3.5"
+$PHP_CHUNKUTILS2_VER="0.4.2"
+$LIBDATACHANNEL_VER="47f2fa11b9ea9d59da3c860bfac4b16574ee2ec9" #fork opencollab-incubator, celui qu'epingle ext-datachannel
+$PHP_DATACHANNEL_VER="4c2b63d4648f2d22bbdac91dda2cee5d4868416d" #Plutonium-Mcpe/ext-datachannel, branche config.w32
+$PHP_NETQUEUE_VER="0.1.0"
 $PHP_IGBINARY_VER="3.2.16"
 $PHP_LEVELDB_VER="317fdcd8415e1566fc2835ce2bdb8e19b890f9f3" #release not tagged
 $PHP_CRYPTO_VER="abbe7cbf869f96e69f2ce897271a61d32f43c7c0" #release not tagged
@@ -507,6 +510,33 @@ function build-leveldb {
     Pop-Location
 }
 
+function build-libdatachannel {
+    write-library "libdatachannel" $LIBDATACHANNEL_VER
+    write-download
+    (& cmd.exe /c "git clone https://github.com/opencollab-incubator/libdatachannel.git libdatachannel 2>&1") >> $log_file
+    Push-Location libdatachannel
+    write-status "preparing"
+    (& cmd.exe /c "git checkout $LIBDATACHANNEL_VER 2>&1") >> $log_file
+    (& cmd.exe /c "git submodule update --init --recursive 2>&1") >> $log_file
+
+    write-configure
+    sdk-command "cmake -G `"$CMAKE_TARGET`" -A `"$ARCH`" $CMAKE_TOOLSET_FLAG^`
+        -DCMAKE_PREFIX_PATH=`"$DEPS_DIR`"^`
+        -DCMAKE_INSTALL_PREFIX=`"$DEPS_DIR`"^`
+        -DOPENSSL_ROOT_DIR=`"$DEPS_DIR`"^`
+        -DNO_EXAMPLES=ON^`
+        -DNO_TESTS=ON^`
+        -DNO_MEDIA=ON^`
+        `"$pwd`" || exit 1"
+    write-compile
+    sdk-command "msbuild ALL_BUILD.vcxproj /p:Configuration=$MSBUILD_CONFIGURATION /m || exit 1"
+    write-install
+    sdk-command "msbuild INSTALL.vcxproj /p:Configuration=$MSBUILD_CONFIGURATION /m || exit 1"
+    Copy-Item "$MSBUILD_CONFIGURATION\datachannel.pdb" "$DEPS_DIR\bin" >> $log_file 2>&1
+    write-done
+    Pop-Location
+}
+
 function build-libdeflate {
     write-library "libdeflate" $LIBDEFLATE_VER
     write-download
@@ -566,7 +596,7 @@ function download-php-extensions {
     get-github-extension "pmmpthread" $PHP_PMMPTHREAD_VER "pmmp" "ext-pmmpthread"
     get-github-extension "vanillagenerator"      $PHP_VANILLAGENERATOR_VER      "NetherGamesMC" "ext-vanillagenerator"
     get-github-extension "yaml"                  $PHP_YAML_VER                  "php"      "pecl-file_formats-yaml"
-    get-github-extension "chunkutils2"           $PHP_CHUNKUTILS2_VER           "pmmp"     "ext-chunkutils2"
+    get-github-extension "chunkutils2"           $PHP_CHUNKUTILS2_VER           "Cl1ient"  "ext-chunkutils"
     get-github-extension "igbinary"              $PHP_IGBINARY_VER              "igbinary" "igbinary"
     get-github-extension "leveldb"               $PHP_LEVELDB_VER               "pmmp"     "php-leveldb"
     get-github-extension "recursionguard"        $PHP_RECURSIONGUARD_VER        "pmmp"     "ext-recursionguard"
@@ -576,14 +606,18 @@ function download-php-extensions {
     get-github-extension "xdebug"                $PHP_XDEBUG_VER                "xdebug"   "xdebug"
     get-github-extension "arraydebug"            $PHP_ARRAYDEBUG_VER            "pmmp"     "ext-arraydebug"
     get-github-extension "encoding"              $PHP_ENCODING_VER              "pmmp"     "ext-encoding"
+    get-github-extension "datachannel"           $PHP_DATACHANNEL_VER           "Plutonium-Mcpe" "ext-datachannel"
+    get-github-extension "netqueue"              $PHP_NETQUEUE_VER              "Plutonium-Mcpe" "ext-netqueue"
     get-github-extension "rdkafka"               $PHP_LIBKAFKA_VER              "arnaud-lb" "php-rdkafka"
     get-github-extension "zstd"                  $PHP_ZSTD_VER                  "kjdev"     "php-ext-zstd"
     get-github-extension "grpc"                  $PHP_GRPC_VER                  "larryTheCoder" "php-grpc"
 
     # Vanilla generator depend on this folder, the compiler will not be able
     # to find these dependencies if the folder name were to change
-    Move-Item "ext-chunkutils2-$PHP_CHUNKUTILS2_VER" "chunkutils2" -Force
+    Move-Item "ext-chunkutils-$PHP_CHUNKUTILS2_VER" "chunkutils2" -Force
     Move-Item "ext-morton-$PHP_MORTON_VER" "morton" -Force
+    Move-Item "ext-datachannel-$PHP_DATACHANNEL_VER" "datachannel" -Force
+    Move-Item "ext-netqueue-$PHP_NETQUEUE_VER" "netqueue" -Force
 
     write-library "php-ext crypto" $PHP_CRYPTO_VER
     write-download
@@ -639,6 +673,7 @@ build-yaml
 #these two both need zlib from the standard deps
 build-leveldb
 build-libdeflate
+build-libdatachannel
 
 cd $SOURCES_PATH >> $log_file 2>&1
 
@@ -662,6 +697,9 @@ sdk-command "configure^`
     --enable-bcmath^`
     --enable-calendar^`
     --enable-chunkutils2=shared^`
+    --enable-datachannel=shared^`
+    --with-libdatachannel="$DEPS_DIR"^`
+    --enable-netqueue=shared^`
     --enable-com-dotnet^`
     --enable-ctype^`
     --enable-encoding=shared^`
@@ -760,6 +798,8 @@ append-file-utf8 "extension_dir=ext" $php_ini
 append-file-utf8 "extension=php_pmmpthread.dll" $php_ini
 append-file-utf8 "extension=php_openssl.dll" $php_ini
 append-file-utf8 "extension=php_chunkutils2.dll" $php_ini
+append-file-utf8 "extension=php_datachannel.dll" $php_ini
+append-file-utf8 "extension=php_netqueue.dll" $php_ini
 append-file-utf8 "extension=php_igbinary.dll" $php_ini
 append-file-utf8 "extension=php_leveldb.dll" $php_ini
 append-file-utf8 "extension=php_crypto.dll" $php_ini
